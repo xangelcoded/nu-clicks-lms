@@ -1,0 +1,14 @@
+<?php require_once __DIR__.'/../app/bootstrap.php'; require_once __DIR__.'/../app/layout.php';
+if (isset($_GET['switch'])) { Auth::logout(); flash('Choose the account you want to use.', 'success'); redirect('login.php'); }
+if (Auth::check() && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+  $u = Auth::user();
+  $content = '<section class="auth-bg"><div class="auth-card"><a class="brand" href="'.base_url('index.php').'"><img src="'.image_url('logo.png').'" alt="NUCLICKS logo"><span>NUCLICKS<small>Secure Login</small></span></a><h1 style="font-family:Space Grotesk;color:var(--nu-blue);font-size:2.2rem;line-height:1;margin:24px 0 8px">You are already signed in</h1><p class="muted">Current account: <strong>'.e($u['email'] ?? '').'</strong></p><div class="actions"><a class="btn btn-gold" href="'.base_url(($u['role_slug'] ?? 'learner').'/dashboard.php').'">Continue to dashboard</a><a class="btn btn-soft" href="'.base_url('login.php?switch=1').'">Use another account</a><a class="btn btn-soft" href="'.base_url('logout.php').'">Logout</a></div></div></section>';
+  render_public('Login', $content);
+  exit;
+}
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+  if (Auth::login(trim($_POST['email'] ?? ''), $_POST['password'] ?? '')) Auth::redirectToDashboard();
+  flash('Invalid credentials or account is not approved.', 'error');
+}
+$content='<section class="auth-bg"><div class="auth-card"><a class="brand" href="'.base_url('index.php').'"><img src="'.image_url('logo.png').'" alt="NUCLICKS logo"><span>NUCLICKS<small>Secure Login</small></span></a><h1 style="font-family:Space Grotesk;color:var(--nu-blue);font-size:2.4rem;line-height:1;margin:24px 0 8px">Welcome back</h1><p class="muted">Login using your approved learner, faculty/champion, or admin account.</p><form method="post" class="grid">'.Csrf::field().'<div><label for="email">Email address</label><input id="email" name="email" type="email" required autocomplete="email"></div><div><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button class="btn btn-primary btn-block" type="submit">Login</button></form><div class="card" style="margin-top:18px"><strong>Ready demo accounts</strong><p class="muted">Click a role, then press Login. Password is <b>password123</b>.</p><div class="demo-grid"><button class="btn btn-soft" data-demo-login="learner">Learner</button><button class="btn btn-soft" data-demo-login="faculty">Faculty</button><button class="btn btn-soft" data-demo-login="admin">Admin</button><button class="btn btn-soft" data-demo-login="partner">Partner</button></div></div><p class="center"><a href="'.base_url('register.php').'">Create learner account with registration code</a></p></div></section>';
+render_public('Login',$content);

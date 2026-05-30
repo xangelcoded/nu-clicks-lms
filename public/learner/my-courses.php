@@ -1,0 +1,7 @@
+<?php
+require_once __DIR__.'/../../app/bootstrap.php'; require_once __DIR__.'/../../app/layout.php'; Auth::requireRole('learner');
+$courses=Model::learnerCourses((int)Auth::user()['id']);
+$cards=''; foreach($courses as $c){$cards.='<article class="card course-card"><img src="'.course_image_url($c['image_path'] ?? null).'" alt="'.e($c['title']).'"><div class="body"><div class="actions"><span class="pill gold">'.e($c['course_code']).'</span><span class="pill">'.e($c['pathway_level']).'</span></div><h3>'.e($c['title']).'</h3><p>'.e($c['description']).'</p><div class="progress"><span style="width:'.e((string)$c['progress_percent']).'%"></span></div><p class="muted">'.e((string)$c['progress_percent']).'% complete</p><a class="btn btn-primary" href="'.base_url('learner/course-overview.php?id='.(int)$c['course_id']).'">Open / Resume</a></div></article>';}
+if(!$cards)$cards='<div class="empty"><strong>No courses enrolled yet.</strong><br>Browse available courses and start your first digital skills track.<br><br><a class="btn btn-primary" href="'.base_url('learner/browse-courses.php').'">Browse Courses</a></div>';
+$content='<div class="section-title"><div><h1>My Courses</h1><p>Your enrolled courses are shown as readable cards with aligned progress bars and actions.</p></div><a class="btn btn-primary" href="'.base_url('learner/browse-courses.php').'">Browse Courses</a></div><div class="grid cols-3">'.$cards.'</div>';
+render_app('My Courses',$content,'learner');

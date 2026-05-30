@@ -1,0 +1,4 @@
+<?php require_once __DIR__.'/../../app/bootstrap.php'; require_once __DIR__.'/../../app/layout.php';
+$courses = Model::courses(true); $cards=''; foreach($courses as $c){$cards.=course_card($c);} 
+$content=hero_block('Course Catalog','Follow the NUCLICKS 2.0 Basic Computer Literacy pathway from Digital Foundations to Productivity Tools Mastery and Digital Safety and Innovation.').'<section class="section"><div class="container"><div class="section-title"><div><h2>Browse courses</h2><p>Search by course code, title, level, or badge. Public cards do not show official schedule dates.</p></div><input class="field" data-filter placeholder="Search courses, e.g. AI, Word, Cybersecurity" style="max-width:360px"></div><div class="grid cols-3">'.$cards.'</div></div></section>';
+render_public('Courses',$content);

@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: nuclicks-lms
+    env: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: APP_NAME
+        value: NUCLICKS
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: SESSION_TIMEOUT_MINUTES
+        value: "60"
+      - key: UPLOAD_MAX_SIZE_MB
+        value: "5"

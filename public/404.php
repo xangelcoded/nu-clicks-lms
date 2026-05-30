@@ -1,0 +1,1 @@
+<?php require_once __DIR__.'/../app/bootstrap.php'; require_once __DIR__.'/../app/layout.php'; http_response_code(404); render_public('Page Not Found', hero_block('Page Not Found','The page you requested could not be found.').'<section class="section"><div class="container card"><a class="btn btn-primary" href="'.base_url('index.php').'">Return Home</a></div></section>');
