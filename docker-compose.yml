@@ -1,0 +1,47 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_NAME: NUCLICKS
+      APP_ENV: local
+      APP_DEBUG: "false"
+      # Must be set: container env wins over .env.example, whose XAMPP path would break URLs here.
+      APP_URL: http://localhost:8080
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: nuclicks_db
+      DB_USERNAME: nuclicks
+      DB_PASSWORD: nuclicks_demo_password
+      SESSION_TIMEOUT_MINUTES: "60"
+      UPLOAD_MAX_SIZE_MB: "5"
+    volumes:
+      - uploads:/var/www/html/public/uploads
+      - storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: nuclicks_db
+      MYSQL_USER: nuclicks
+      MYSQL_PASSWORD: nuclicks_demo_password
+      MYSQL_ROOT_PASSWORD: nuclicks_demo_root
+    volumes:
+      - dbdata:/var/lib/mysql
+      # Imported automatically on the FIRST start only (while the dbdata volume is empty).
+      # To re-seed from scratch: docker compose down -v
+      - ./database/nuclicks_production.sql:/docker-entrypoint-initdb.d/01-demo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  dbdata:
+  uploads:
+  storage:

@@ -45,6 +45,15 @@ NUCLICKS is a Mini Learning Management System for NU Lipa / CSIT Community Exten
 5. Import `database/nuclicks_production.sql` for local demo testing.
 6. Open `http://localhost/nu-clicks-lms/public/`.
 
+## Local Docker Setup
+
+Alternative to XAMPP. With Docker Desktop running:
+
+1. Run `docker compose up -d --build` in the project folder.
+2. Open `http://localhost:8080`.
+
+No `.env` is needed; `docker-compose.yml` provides the configuration. The first start automatically imports `database/nuclicks_production.sql` (schema + demo data) into a MySQL container. Uploads and the database persist in Docker volumes. To stop: `docker compose down`. To reset the demo database: `docker compose down -v`, then start again.
+
 ## Demo Accounts
 
 | Role | Email | Password |

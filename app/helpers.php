@@ -23,9 +23,11 @@ function e(?string $value): string { return htmlspecialchars((string)$value, ENT
 function project_base_path(): string {
     $configured = rtrim((string)env_value('APP_URL', ''), '/');
     if ($configured !== '') {
+        // Trust APP_URL fully: an origin-only URL (Docker/Render/Spaces) means the app
+        // lives at the site root. Falling through to SCRIPT_NAME guessing would wrongly
+        // treat subdirectories like /admin as the base path.
         $parts = parse_url($configured);
-        $path = $parts['path'] ?? '';
-        if ($path !== '') return rtrim($path, '/');
+        return rtrim($parts['path'] ?? '', '/');
     }
     $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
     $pos = strpos($script, '/public/');

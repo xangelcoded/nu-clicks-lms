@@ -11,8 +11,12 @@ foreach($required as $file){ if(!file_exists($root.'/'.$file)){ fwrite(STDERR,"M
 if(file_exists($root.'/.env')){ fwrite(STDERR,"Do not include .env in GitHub/client-ready handoff package. Use .env.example instead.\n"); exit(1); }
 
 // Runtime smoke test: bootstrap + layout must be loadable together with no duplicate function declarations.
-$smoke = '$_SERVER["REQUEST_METHOD"]="GET"; $_SERVER["SCRIPT_NAME"]="/nu-clicks-lms/public/index.php"; require '.var_export($root.'/app/bootstrap.php', true).'; require '.var_export($root.'/app/layout.php', true).'; echo "ok";';
-exec('php -r '.escapeshellarg($smoke).' 2>&1', $out, $code);
+// Run from a temp file instead of `php -r` because Windows escapeshellarg() strips double quotes.
+$smoke = '<?php $_SERVER["REQUEST_METHOD"]="GET"; $_SERVER["SCRIPT_NAME"]="/nu-clicks-lms/public/index.php"; require '.var_export($root.'/app/bootstrap.php', true).'; require '.var_export($root.'/app/layout.php', true).'; echo "ok";';
+$smokeFile = tempnam(sys_get_temp_dir(), 'nuclicks_smoke_');
+file_put_contents($smokeFile, $smoke);
+exec('php '.escapeshellarg($smokeFile).' 2>&1', $out, $code);
+unlink($smokeFile);
 if ($code !== 0 || trim(implode("\n", $out)) !== 'ok') { fwrite(STDERR, "Runtime bootstrap/layout smoke test failed:\n".implode("\n", $out)."\n"); exit(1); }
 
 // Duplicate function definitions in app/ are a common PHP fatal-error source.
@@ -35,7 +39,7 @@ foreach($it as $file){
     $path = $file->getPathname();
     if(str_contains($path, DIRECTORY_SEPARATOR.'.git'.DIRECTORY_SEPARATOR)) continue;
     if($file->getExtension()==='php'){
-        $cmd='php -l '.escapeshellarg($path).' 2>&1'; exec($cmd,$out,$code); if($code!==0){ fwrite(STDERR, implode("\n",$out)."\n"); exit(1); }
+        $cmd='php -l '.escapeshellarg($path).' 2>&1'; $out=[]; exec($cmd,$out,$code); if($code!==0){ fwrite(STDERR, implode("\n",$out)."\n"); exit(1); }
     }
 }
 $sql = file_get_contents($root.'/database/nuclicks_production.sql');
@@ -47,8 +51,26 @@ foreach($tables as $t){ if(!preg_match('/CREATE TABLE(?: IF NOT EXISTS)?\s+`?'.p
 foreach(['admin@nuclicks.edu','faculty@nuclicks.edu','learner@nuclicks.edu','partner@nuclicks.edu','NUC-BCL-2026-0001'] as $needle){ if(strpos($sql,$needle)===false || strpos($seed,$needle)===false || strpos($clientDemo,$needle)===false){ fwrite(STDERR,"Missing seed value $needle\n"); exit(1); }}
 $pre = substr_count($sql, 'Pre-test '); $post = substr_count($sql, 'Post-test ');
 if($pre < 100 || $post < 100){ fwrite(STDERR,"Question bank count too low: pre=$pre post=$post\n"); exit(1); }
+// Pure-PHP substring search (shell grep is unavailable on Windows, where it silently skipped these checks).
+function files_containing(string $needle, array $paths): array {
+    $hits = [];
+    foreach ($paths as $path) {
+        if (is_file($path)) {
+            if (str_contains((string)file_get_contents($path), $needle)) $hits[] = $path;
+            continue;
+        }
+        if (!is_dir($path)) continue;
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS)) as $f) {
+            $p = $f->getPathname();
+            if (str_contains($p, DIRECTORY_SEPARATOR.'.git'.DIRECTORY_SEPARATOR) || str_ends_with($p, '.zip')) continue;
+            if (str_contains((string)file_get_contents($p), $needle)) $hits[] = $p;
+        }
+    }
+    return $hits;
+}
 foreach(['prepared for backend','ready for backend','No records yet. Data appears','Database-backed</h2><p>This management page','Import database/nuclicks_production.sql','Database connection is not ready','Video placeholder','Resource placeholders','Support email placeholder','QR placeholders'] as $bad){
-  $cmd='grep -R '.escapeshellarg($bad).' '.escapeshellarg($root.'/public').' '.escapeshellarg($root.'/app').' 2>/dev/null'; exec($cmd,$out,$code); if($code===0){ fwrite(STDERR,"Placeholder text found: $bad\n"); exit(1); }}
+  $hits = files_containing($bad, [$root.'/public', $root.'/app']);
+  if($hits){ fwrite(STDERR,"Placeholder text found: $bad in ".implode(', ', $hits)."\n"); exit(1); }}
 $forbidden = [
   'nu-clicks-lms/public/nu-clicks-lms/public',
   "base_url('nu-clicks-lms/public",
@@ -56,9 +78,8 @@ $forbidden = [
   'APP_URL=http://localhost/nu-clicks-lms/public/'
 ];
 foreach ($forbidden as $bad) {
-  $cmd='grep -R '.escapeshellarg($bad).' '.escapeshellarg($root.'/app').' '.escapeshellarg($root.'/public').' '.escapeshellarg($root.'/.env.example').' --exclude-dir=.git --exclude=*.zip 2>/dev/null';
-  exec($cmd,$out,$code);
-  if($code===0){ fwrite(STDERR,"Forbidden duplicated path or unsafe base URL found: $bad\n"); exit(1); }
+  $hits = files_containing($bad, [$root.'/app', $root.'/public', $root.'/.env.example']);
+  if($hits){ fwrite(STDERR,"Forbidden duplicated path or unsafe base URL found: $bad in ".implode(', ', $hits)."\n"); exit(1); }
 }
 $_SERVER['SCRIPT_NAME'] = '/nu-clicks-lms/public/admin/course-management.php';
 $_SERVER['REQUEST_URI'] = '/nu-clicks-lms/public/admin/course-management.php';
@@ -68,7 +89,15 @@ foreach (['admin/course-management.php','/nu-clicks-lms/public/admin/course-mana
   if (base_url($path) !== $expected) { fwrite(STDERR,"base_url normalization failed for $path. Got ".base_url($path)."\n"); exit(1); }
 }
 if (current_app_path() !== 'admin/course-management.php') { fwrite(STDERR,"current_app_path normalization failed\n"); exit(1); }
-exec('node --check '.escapeshellarg($root.'/public/js/app.js').' 2>&1',$out,$code); if($code!==0){ fwrite(STDERR,implode("\n",$out)."\n"); exit(1); }
+// Root-hosted deployments (Docker/Render/Spaces): an origin-only APP_URL must not inherit /admin from SCRIPT_NAME.
+$_ENV['APP_URL'] = 'http://localhost:8080';
+$_SERVER['SCRIPT_NAME'] = '/admin/dashboard.php';
+$_SERVER['REQUEST_URI'] = '/admin/dashboard.php';
+if (base_url('login.php') !== 'http://localhost:8080/login.php') { fwrite(STDERR,"base_url failed for origin-only APP_URL. Got ".base_url('login.php')."\n"); exit(1); }
+if (base_url('admin/dashboard.php') !== 'http://localhost:8080/admin/dashboard.php') { fwrite(STDERR,"base_url failed for origin-only APP_URL admin path. Got ".base_url('admin/dashboard.php')."\n"); exit(1); }
+if (current_app_path() !== 'admin/dashboard.php') { fwrite(STDERR,"current_app_path failed for origin-only APP_URL\n"); exit(1); }
+unset($_ENV['APP_URL']);
+$out=[]; exec('node --check '.escapeshellarg($root.'/public/js/app.js').' 2>&1',$out,$code); if($code!==0){ fwrite(STDERR,implode("\n",$out)."\n"); exit(1); }
 $env = file_get_contents($root.'/.env.example');
 foreach(['BACKEND_API_URL','APP_ENV=local','APP_DEBUG=false','UPLOAD_MAX_SIZE_MB','SESSION_TIMEOUT_MINUTES'] as $needle){ if(strpos($env,$needle)===false){ fwrite(STDERR,"Missing env example value: $needle\n"); exit(1); }}
 if (!str_contains(file_get_contents($root.'/docs/NETLIFY_FRONTEND_GUIDE.md'), 'does not directly run the full PHP/MySQL')) { fwrite(STDERR, "Netlify limitation note missing\n"); exit(1); }
