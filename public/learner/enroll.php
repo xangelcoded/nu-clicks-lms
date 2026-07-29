@@ -1,1 +1,0 @@
-<?php require_once __DIR__.'/../../app/bootstrap.php'; Auth::requireRole('learner'); if($_SERVER['REQUEST_METHOD']==='POST'){Model::enroll((int)Auth::user()['id'],(int)$_POST['course_id']); flash('Course enrolled successfully.', 'success');} redirect('learner/my-courses.php');
