@@ -1,6 +1,0 @@
-{
-  "scripts": {
-    "check": "php scripts/check.php"
-  },
-  "devDependencies": {}
-}
