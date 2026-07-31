@@ -13,10 +13,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
 
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
 
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+          - postgres_data:/var/lib/postgresql
 
 volumes:
   postgres_data:
