@@ -1,0 +1,13 @@
+from pydantic_settings import SettingsConfigDict, BaseSettings
+
+class Settings(BaseSettings):
+    DATABASE_URL: str
+    VERSION: str
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore"
+    )
+
+
+Config = Settings()
