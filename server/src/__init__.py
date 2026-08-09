@@ -1,10 +1,9 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
-from api.users.users import userRoute
-from core.config import Config
-from db.main import init_db
-
+from .api.users import userRoute
+from .core.config import Config
+from .db.engine import init_db
 
 
 @asynccontextmanager
@@ -21,8 +20,6 @@ app = FastAPI(
     version=version,
     lifespan=lifespan
     )
-
-
 
 
 app.include_router(userRoute, prefix=f"/api/{version}/users", tags=["Users"])
