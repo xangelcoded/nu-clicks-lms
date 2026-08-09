@@ -1,12 +1,9 @@
 from sqlalchemy.ext.asyncio import create_async_engine
-from core.config import Config
-from models.user import Base
 
+from ..core.config import Config
+from ..models.base import Base
 
-db_engine = create_async_engine(
-        url=Config.DATABASE_URL,
-        echo=True
-        )
+db_engine = create_async_engine(url=Config.DATABASE_URL, echo=True)
 
 
 async def init_db():

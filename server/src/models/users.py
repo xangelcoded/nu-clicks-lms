@@ -3,13 +3,10 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import VARCHAR, TEXT, UUID, DateTime, func, ForeignKey, UniqueConstraint
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy.ext.asyncio import AsyncAttrs
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import JSONB, INET
 
-
-class Base(AsyncAttrs, DeclarativeBase):
-    pass
+from .base import Base
 
 
 class User(Base):
